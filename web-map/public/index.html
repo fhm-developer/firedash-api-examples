@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydrant map</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+         font: 16px/1.4 system-ui, sans-serif; color: #1c2430; }
+  header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 12px 16px; }
+  h1 { font-size: 18px; margin: 0; }
+  #message { margin: 0; flex: 1 1 220px; }
+  #map { flex: 1; }
+  .leaflet-popup-content { font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hydrant map</h1>
+  <p id="message" role="status">Loading…</p>
+  <label><input type="checkbox" id="external"> Include city and utility map data</label>
+</header>
+<div id="map"></div>
+
+<script>
+const MIN_ZOOM = 14; // Don't ask for a whole city at once.
+const COLORS = { true: '#1f6fd6', false: '#c8102e', null: '#6b7280' };
+const LABELS = { true: 'In service', false: 'Out of service', null: 'Status unknown' };
+
+const map = L.map('map', { preferCanvas: true }).setView([32.546471, -94.371426], 16);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    + ' | Hydrants: <a href="https://developer.firedash.us">FireDash</a>',
+}).addTo(map);
+
+const markers = L.layerGroup().addTo(map);
+const message = document.getElementById('message');
+const external = document.getElementById('external');
+let latest = 0;
+
+// Build popups from text, not HTML: the records come from many sources.
+function popup(hydrant) {
+  const box = document.createElement('div');
+  const lines = [
+    LABELS[hydrant.inService],
+    hydrant.gpm ? `${hydrant.gpm} GPM` : 'Flow not listed',
+    hydrant.address,
+    `Source: ${hydrant.source}`,
+  ];
+  for (const text of lines.filter(Boolean)) {
+    const line = document.createElement('div');
+    line.textContent = text;
+    box.append(line);
+  }
+  return box;
+}
+
+async function load() {
+  const request = ++latest;
+  if (map.getZoom() < MIN_ZOOM) {
+    markers.clearLayers();
+    message.textContent = 'Zoom in to see hydrants.';
+    return;
+  }
+
+  const query = new URLSearchParams({ bbox: map.getBounds().toBBoxString() });
+  if (external.checked) query.set('external', '1');
+  message.textContent = 'Loading…';
+
+  try {
+    const response = await fetch(`/api/hydrants?${query}`);
+    const data = await response.json();
+    if (request !== latest) return; // The map moved on; a newer search is running.
+    if (!response.ok) throw new Error(data.error);
+
+    markers.clearLayers();
+    for (const hydrant of data.hydrants) {
+      L.circleMarker([hydrant.latitude, hydrant.longitude], {
+        radius: 8, weight: 2, color: '#fff', fillOpacity: 1, fillColor: COLORS[hydrant.inService],
+      }).bindPopup(() => popup(hydrant)).addTo(markers);
+    }
+    const count = data.hydrants.length;
+    message.textContent = count
+      ? `${count} hydrant${count === 1 ? '' : 's'} shown.`
+        + (data.partial ? ' Some sources did not answer.' : '')
+      : 'No hydrants on record here.';
+  } catch (error) {
+    if (request === latest) message.textContent = error.message || 'Could not load hydrants.';
+  }
+}
+
+// Wait until the map has been still for a moment before searching.
+let timer;
+map.on('moveend', () => { clearTimeout(timer); timer = setTimeout(load, 400); });
+external.addEventListener('change', load);
+load();
+</script>
+</body>
+</html>

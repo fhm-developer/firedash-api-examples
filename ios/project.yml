@@ -1,0 +1,22 @@
+# XcodeGen spec. Only needed if you want to regenerate the Xcode project.
+name: HydrantFinder
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  HydrantFinder:
+    type: application
+    platform: iOS
+    sources: [HydrantFinder]
+    info:
+      path: HydrantFinder/Info.plist
+      properties:
+        CFBundleDisplayName: Hydrant Finder
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.hydrantfinder
+        SWIFT_VERSION: "5.0"

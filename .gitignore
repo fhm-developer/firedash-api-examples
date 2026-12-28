@@ -1,0 +1,23 @@
+# Your API key lives here. Never commit it.
+.env
+.env.*
+!.env.example
+
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/
+
+# Android Studio / Gradle
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties
+*.keystore
+*.jks
