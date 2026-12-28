@@ -1,0 +1,5 @@
+// Build settings for the app. Don't put your key here: this file is committed.
+FIREDASH_API_KEY =
+
+// Your key goes in Secrets.xcconfig, which Git ignores.
+#include? "Secrets.xcconfig"

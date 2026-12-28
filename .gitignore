@@ -21,3 +21,8 @@ build/
 local.properties
 *.keystore
 *.jks
+
+# Files that hold your API key
+ios/Secrets.xcconfig
+android/local.properties
+web-map/config.js

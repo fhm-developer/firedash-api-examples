@@ -25,8 +25,19 @@ cd firedash-api-examples
 cp .env.example .env
 ```
 
-Open `.env` and paste your key after `FIREDASH_API_KEY=`. Git ignores that file, so
-the key stays on your computer.
+Open `.env` and paste your key after `FIREDASH_API_KEY=`. The cURL, Node, Python and
+PHP examples all read it.
+
+The web map and the apps each have their own file:
+
+| Example | Copy | To |
+| --- | --- | --- |
+| Web map | `web-map/config.example.js` | `web-map/config.js` |
+| iOS | `ios/Secrets.example.xcconfig` | `ios/Secrets.xcconfig` |
+| Android | the line in `android/local.properties.example` | `android/local.properties` |
+
+Git ignores all four files, so your key stays on your computer. Without a working key,
+every example shows an error and gets no data.
 
 ## 3. Run an example
 
@@ -36,11 +47,12 @@ the key stays on your computer.
 | [Node.js](node) | Node 20.12+ | `node node/nearby.mjs` |
 | [Python](python) | Python 3.8+ | `python3 python/nearby.py` |
 | [PHP](php) | PHP 7.2+ with cURL | `php php/nearby.php` |
-| [Web map](web-map) | Node 20.12+ | `node web-map/server.mjs`, then open <http://localhost:3000> |
-| [iOS](ios) | Xcode 15+ | Start the web map server, then run `ios/HydrantFinder.xcodeproj` in the simulator |
-| [Android](android) | Android Studio, JDK 17 | Start the web map server, then run the `android` folder in the emulator |
+| [Web map](web-map) | A web browser | Open `web-map/index.html` |
+| [iOS](ios) | Xcode 15+ | Open `ios/HydrantFinder.xcodeproj` and run it |
+| [Android](android) | Android Studio, JDK 17 | Open the `android` folder and run it |
 
-None of the cURL, Node, Python, PHP or web map examples need packages installed.
+Every example calls the live FireDash API directly. There is no server to set up, and
+the cURL, Node, Python, PHP and web map examples need no packages.
 
 The command-line examples take a latitude, a longitude and a distance in feet:
 
@@ -104,7 +116,7 @@ lists every field and option.
 
 | HTTP status | Meaning | What to do |
 | --- | --- | --- |
-| 401 | The key is missing, wrong or suspended | Check `.env` against your [applications](https://developer.firedash.us/hub/?page=apps) |
+| 401 | The key is missing, wrong or suspended | Check your key against your [applications](https://developer.firedash.us/hub/?page=apps) |
 | 402 | Your evaluation has ended, or a production key has no active subscription | [Subscribe](https://developer.firedash.us/hub/?page=subscribe) |
 | 429 | Too many requests | Wait the number of seconds in the `Retry-After` header |
 
@@ -125,16 +137,11 @@ Moving the web map runs a new search, and each one counts toward your allowance.
 
 ## Keep your key safe
 
-- **Never put the key in a web page or a mobile app.** Anyone can extract it. The
-  web map, iOS and Android examples ask [a small server](web-map/server.mjs), and
-  only the server knows the key.
+- **Before you publish an app or website, move the key to your own backend.** Anything
+  inside an app or a web page can be extracted, whichever file the key started in. These
+  examples are for trying the API on your own devices.
 - **Never commit it.** If a key gets out, stop using it and replace it in the
   [Developer Portal](https://developer.firedash.us/hub/?page=apps).
-- The example server only accepts connections from your own computer. Add sign-in or
-  rate limits before you put one online.
-
-To run a mobile example on a real phone, host the server at an HTTPS address and
-change `server` in `HydrantService.swift` or `HydrantService.kt`.
 
 ## Help
 

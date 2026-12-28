@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -34,18 +36,31 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MaterialTheme { HydrantListScreen() } }
+        // local.properties -> app/build.gradle.kts -> BuildConfig -> here
+        val apiKey = BuildConfig.FIREDASH_API_KEY
+        setContent {
+            MaterialTheme {
+                if (apiKey.isEmpty()) {
+                    ApiKeyErrorScreen(ApiKeyProblem.MISSING)
+                } else {
+                    HydrantListScreen(HydrantService(apiKey))
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun HydrantListScreen() {
+fun HydrantListScreen(service: HydrantService) {
     var latitude by remember { mutableStateOf("32.546471") }
     var longitude by remember { mutableStateOf("-94.371426") }
     var hydrants by remember { mutableStateOf(emptyList<Hydrant>()) }
     var message by remember { mutableStateOf("Enter a location, then tap Search.") }
+    var helpLink by remember { mutableStateOf<String?>(null) }
+    var isKeyRejected by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val links = LocalUriHandler.current
 
     suspend fun search() {
         val lat = latitude.toDoubleOrNull()
@@ -55,18 +70,27 @@ fun HydrantListScreen() {
             return
         }
         isLoading = true
+        helpLink = null
         try {
-            hydrants = HydrantService().nearby(lat, lng, feet = 1000)
+            hydrants = service.nearby(lat, lng, feet = 1000)
             message = "${hydrants.size} hydrant(s) within 1,000 ft."
         } catch (error: IOException) {
             hydrants = emptyList()
-            message = "Can't reach the server. Start it with: node web-map/server.mjs"
+            message = "Can't reach FireDash. Check your internet connection."
+        } catch (_: KeyRejectedException) {
+            isKeyRejected = true
         } catch (error: ServiceException) {
             hydrants = emptyList()
             message = error.message.orEmpty()
+            helpLink = error.link
         } finally {
             isLoading = false
         }
+    }
+
+    if (isKeyRejected) {
+        ApiKeyErrorScreen(ApiKeyProblem.REJECTED)
+        return
     }
 
     Scaffold { insets ->
@@ -83,6 +107,9 @@ fun HydrantListScreen() {
                         Text("Search")
                     }
                     Text(if (isLoading) "Searching…" else message)
+                    helpLink?.let { link ->
+                        TextButton(onClick = { links.openUri(link) }) { Text("Open the Developer Portal") }
+                    }
                 }
             }
             items(hydrants, key = { it.id }) { HydrantRow(it) }

@@ -9,21 +9,37 @@
 /* Begin PBXBuildFile section */
 		6387643303C4AD462ABB7F6E /* HydrantService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E38C509DF539D2E73037AED /* HydrantService.swift */; };
 		7F95DE961325FBB9F711B638 /* HydrantFinderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 377B90A9CC1D33D107C0569A /* HydrantFinderApp.swift */; };
+		91A01B35013032F523701B73 /* DeveloperPortal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8470515A35F9F978188B0294 /* DeveloperPortal.swift */; };
+		AC89CFBEC7BE114166D27333 /* APIKeyErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302469048D2E72A6C883FC35 /* APIKeyErrorView.swift */; };
 		E5377287E58446E789C370C4 /* HydrantListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 970D6F0617A7975B07F8E5C4 /* HydrantListView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		2E38C509DF539D2E73037AED /* HydrantService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrantService.swift; sourceTree = "<group>"; };
+		302469048D2E72A6C883FC35 /* APIKeyErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIKeyErrorView.swift; sourceTree = "<group>"; };
 		377B90A9CC1D33D107C0569A /* HydrantFinderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrantFinderApp.swift; sourceTree = "<group>"; };
+		8470515A35F9F978188B0294 /* DeveloperPortal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperPortal.swift; sourceTree = "<group>"; };
 		970D6F0617A7975B07F8E5C4 /* HydrantListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydrantListView.swift; sourceTree = "<group>"; };
+		C4E9EE8B15C4AD7818EC91D0 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		C648A5A1F707A257D9CBA3B9 /* HydrantFinder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HydrantFinder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C98637C76E87E0532C3AFC4B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		27DF03EBAE41521FEC92A23B /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				C4E9EE8B15C4AD7818EC91D0 /* Config.xcconfig */,
+			);
+			name = ios;
+			path = .;
+			sourceTree = "<group>";
+		};
 		6F4CB3871F8FBF8B2F6706A3 /* HydrantFinder */ = {
 			isa = PBXGroup;
 			children = (
+				302469048D2E72A6C883FC35 /* APIKeyErrorView.swift */,
+				8470515A35F9F978188B0294 /* DeveloperPortal.swift */,
 				377B90A9CC1D33D107C0569A /* HydrantFinderApp.swift */,
 				970D6F0617A7975B07F8E5C4 /* HydrantListView.swift */,
 				2E38C509DF539D2E73037AED /* HydrantService.swift */,
@@ -44,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				6F4CB3871F8FBF8B2F6706A3 /* HydrantFinder */,
+				27DF03EBAE41521FEC92A23B /* ios */,
 				9A4771648D831DA76FEA8D97 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +120,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AC89CFBEC7BE114166D27333 /* APIKeyErrorView.swift in Sources */,
+				91A01B35013032F523701B73 /* DeveloperPortal.swift in Sources */,
 				7F95DE961325FBB9F711B638 /* HydrantFinderApp.swift in Sources */,
 				E5377287E58446E789C370C4 /* HydrantListView.swift in Sources */,
 				6387643303C4AD462ABB7F6E /* HydrantService.swift in Sources */,
@@ -148,6 +167,7 @@
 		};
 		9EDBDE2814098D4AFCFC6A46 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C4E9EE8B15C4AD7818EC91D0 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -211,6 +231,7 @@
 		};
 		BACEDE0EC2B5DE62591B86B8 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C4E9EE8B15C4AD7818EC91D0 /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

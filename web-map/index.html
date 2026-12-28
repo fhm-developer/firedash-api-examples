@@ -16,26 +16,48 @@
   h1 { font-size: 18px; margin: 0; }
   #message { margin: 0; flex: 1 1 220px; }
   #map { flex: 1; }
+  #error { max-width: 420px; margin: auto; padding: 24px; text-align: center; }
+  #error h2 { margin: 0 0 8px; font-size: 22px; }
+  .button { display: inline-block; margin: 8px 0 14px; padding: 10px 18px; border-radius: 8px;
+            background: #1f6fd6; color: #fff; text-decoration: none; }
+  [hidden] { display: none !important; }
   .leaflet-popup-content { font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Hydrant map</h1>
-  <p id="message" role="status">Loading…</p>
+  <p id="message" role="status"></p>
   <label><input type="checkbox" id="external"> Include city and utility map data</label>
 </header>
+
+<!-- Shown instead of the map when there is no working API key. -->
+<section id="error" role="alert" hidden>
+  <h2></h2>
+  <p></p>
+  <a class="button" href="https://developer.firedash.us/hub/register.php">Create a developer account</a><br>
+  <a href="https://developer.firedash.us/hub/?page=apps">See your applications</a>
+</section>
 <div id="map"></div>
 
+<script src="config.js"></script>
 <script>
+// Your key comes from config.js, which Git ignores.
+const API_KEY = window.FIREDASH_API_KEY || '';
+const API_URL = 'https://api.firedash.us/v3/hydrants';
+const HELP = {
+  402: 'Your free evaluation has ended, or this key needs a subscription. See developer.firedash.us.',
+  429: 'Too many requests. Wait a minute, then move the map.',
+};
 const MIN_ZOOM = 14; // Don't ask for a whole city at once.
 const COLORS = { true: '#1f6fd6', false: '#c8102e', null: '#6b7280' };
 const LABELS = { true: 'In service', false: 'Out of service', null: 'Status unknown' };
 
 const map = L.map('map', { preferCanvas: true }).setView([32.546471, -94.371426], 16);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  maxNativeZoom: 16,
+  attribution: 'Map: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'
     + ' | Hydrants: <a href="https://developer.firedash.us">FireDash</a>',
 }).addTo(map);
 
@@ -43,6 +65,22 @@ const markers = L.layerGroup().addTo(map);
 const message = document.getElementById('message');
 const external = document.getElementById('external');
 let latest = 0;
+
+/** Numbers arrive as strings and fields can be null, so tidy a record up. */
+function simplify(row) {
+  const gpm = Number(row.gpm);
+  return {
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    inService: { 1: true, 0: false }[row.status] ?? null, // null means unknown
+    gpm: gpm > 0 ? gpm : null,
+    address: [row.street1, row.city, row.state].filter(Boolean).join(', '),
+    // Where the record came from. Always show this for outside data.
+    source: row.is_external
+      ? row.source_label || row.source_name || 'Public map data'
+      : 'Agency record',
+  };
+}
 
 // Build popups from text, not HTML: the records come from many sources.
 function popup(hydrant) {
@@ -70,17 +108,21 @@ async function load() {
   }
 
   const query = new URLSearchParams({ bbox: map.getBounds().toBBoxString() });
-  if (external.checked) query.set('external', '1');
+  // Also include hydrants that cities and utilities publish themselves.
+  if (external.checked) query.set('include_external', '1');
   message.textContent = 'Loading…';
 
   try {
-    const response = await fetch(`/api/hydrants?${query}`);
-    const data = await response.json();
+    const response = await fetch(`${API_URL}?${query}`, { headers: { 'fd-api-key': API_KEY } });
+    // Every reply is wrapped: {"response": ...}
+    const data = (await response.json()).response;
     if (request !== latest) return; // The map moved on; a newer search is running.
-    if (!response.ok) throw new Error(data.error);
+    if (response.status === 401) return showError('API key not accepted',
+      "FireDash didn't accept the key in web-map/config.js. Correct it, then reload this page.", true);
+    if (!response.ok) throw new Error(HELP[response.status] || data.error);
 
     markers.clearLayers();
-    for (const hydrant of data.hydrants) {
+    for (const hydrant of data.hydrants.map(simplify)) {
       L.circleMarker([hydrant.latitude, hydrant.longitude], {
         radius: 8, weight: 2, color: '#fff', fillOpacity: 1, fillColor: COLORS[hydrant.inService],
       }).bindPopup(() => popup(hydrant)).addTo(markers);
@@ -99,7 +141,22 @@ async function load() {
 let timer;
 map.on('moveend', () => { clearTimeout(timer); timer = setTimeout(load, 400); });
 external.addEventListener('change', load);
-load();
+
+function showError(title, details, hasAccount = false) {
+  const box = document.getElementById('error');
+  box.querySelector('h2').textContent = title;
+  box.querySelector('p').textContent = details;
+  box.querySelector('.button').hidden = hasAccount;
+  box.hidden = false;
+  document.getElementById('map').hidden = document.querySelector('header').hidden = true;
+}
+
+if (API_KEY) {
+  load();
+} else {
+  showError('API key missing',
+    'Copy web-map/config.example.js to web-map/config.js, add your FireDash API key, then reload this page.');
+}
 </script>
 </body>
 </html>

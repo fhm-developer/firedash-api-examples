@@ -1,13 +1,25 @@
 import SwiftUI
 
 struct HydrantListView: View {
+    let service: HydrantService
+
     @State private var latitude = "32.546471"
     @State private var longitude = "-94.371426"
     @State private var hydrants: [Hydrant] = []
     @State private var message = "Enter a location, then tap Search."
+    @State private var helpLink: URL?
+    @State private var isKeyRejected = false
     @State private var isLoading = false
 
     var body: some View {
+        if isKeyRejected {
+            APIKeyErrorView(problem: .rejected)
+        } else {
+            search
+        }
+    }
+
+    private var search: some View {
         NavigationStack {
             List {
                 Section {
@@ -17,8 +29,9 @@ struct HydrantListView: View {
                     LabeledContent("Longitude") {
                         TextField("Longitude", text: $longitude)
                     }
-                    Button("Search") { Task { await search() } }
+                    Button("Search") { Task { await runSearch() } }
                         .disabled(isLoading)
+                    if let helpLink { Link("Open the Developer Portal", destination: helpLink) }
                 } footer: {
                     Text(isLoading ? "Searching…" : message)
                 }
@@ -33,23 +46,26 @@ struct HydrantListView: View {
         }
     }
 
-    private func search() async {
+    private func runSearch() async {
         guard let latitude = Double(latitude), let longitude = Double(longitude) else {
             message = "Latitude and longitude must be numbers."
             return
         }
         isLoading = true
+        helpLink = nil
         defer { isLoading = false }
         do {
-            hydrants = try await HydrantService()
-                .nearby(latitude: latitude, longitude: longitude, feet: 1000)
+            hydrants = try await service.nearby(latitude: latitude, longitude: longitude, feet: 1000)
             message = "\(hydrants.count) hydrant(s) within 1,000 ft."
+        } catch ServiceError.keyRejected {
+            isKeyRejected = true
         } catch is URLError {
             hydrants = []
-            message = "Can't reach the server. Start it with: node web-map/server.mjs"
+            message = "Can't reach FireDash. Check your internet connection."
         } catch {
             hydrants = []
             message = error.localizedDescription
+            helpLink = (error as? ServiceError)?.link
         }
     }
 }
